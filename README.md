@@ -1,10 +1,10 @@
 # ParadiseUO Launcher
 
-Installs, updates, and launches the [ParadiseUO client](https://github.com/paradiseuo/paradiseuo-client).
+Installs, updates, and launches the [ParadiseUO client](https://github.com/paradiseuo/client).
 
 ## Installation
 
-Download the latest [release](https://github.com/paradiseuo/paradiseuo-launcher/releases/latest) for your platform:
+Download the latest [release](https://github.com/paradiseuo/launcher/releases/latest) for your platform:
 
 - **Windows and Linux:** unzip the matching platform ZIP into an empty folder and run `ParadiseUOLauncher`.
 - **macOS:** unzip the `ParadiseUO-Launcher.osx-*.app.zip` asset and open `ParadiseUOLauncher.app`.
