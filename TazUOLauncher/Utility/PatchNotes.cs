@@ -120,7 +120,8 @@ internal static partial class PatchNotes
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex HtmlTag();
 
-    [GeneratedRegex(@"\[(?<text>[^\]]*)\]\([^)]*\)")]
+    // A link's text holds no bracket or line break, so a command such as [Titles is never taken for its start.
+    [GeneratedRegex(@"\[(?<text>[^\[\]\n]*)\]\([^)\n]*\)")]
     private static partial Regex MarkdownLink();
 
     [GeneratedRegex("`(?<text>[^`]*)`")]
