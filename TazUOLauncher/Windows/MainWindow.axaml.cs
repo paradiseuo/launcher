@@ -100,7 +100,7 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(() => ShowNews(news));
     }
 
-    private static readonly System.Text.RegularExpressions.Regex NewsLink = new(@"\[(?<text>[^\]]*)\]\((?<url>[^)]*)\)");
+    private static readonly System.Text.RegularExpressions.Regex NewsLink = new(@"\[(?<text>[^\[\]\n]*)\]\((?<url>[^)\n]*)\)");
     private static readonly System.Text.RegularExpressions.Regex NewsEmphasis = new(@"\*{1,2}(?<text>[^*\n]+?)\*{1,2}");
 
     /// <summary>
