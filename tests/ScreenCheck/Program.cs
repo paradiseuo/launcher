@@ -7,7 +7,7 @@ using TazUOLauncher;
 
 // Checks how the launcher keeps its settings, then saves a picture of every screen to the folder given.
 string output = Directory.CreateDirectory(args.Length > 0 ? args[0] : "screens").FullName;
-string keys = Directory.CreateTempSubdirectory("launcher-keys-").FullName;
+string keys = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "..", $".keys-{Guid.NewGuid():N}")).FullName;
 PasswordVault.KeyFolderOverride = keys;
 
 if (Directory.Exists(PathHelper.SettingsPath))
@@ -118,6 +118,11 @@ static void CheckUltimaFolders()
 void TakePictures()
 {
     LauncherData data = LauncherData.Current;
+
+    // Out of the launcher's reach, so the first screen has something to ask for.
+    string games = Path.Combine(PathHelper.DataPath, "Games");
+    string hidden = Path.Combine(keys, "Games");
+    Directory.Move(games, hidden);
     Save("1-first-start-linux", new MainWindow(), window => window.UltimaSetup.ShowSteps(true));
     Save("2-first-start-windows", new MainWindow(), window =>
     {
@@ -125,11 +130,17 @@ void TakePictures()
         window.UltimaSetup.ShowUnpatched("/home/player/Games/a folder with a rather long name/Electronic Arts/Ultima Online Classic");
     }, 0);
 
+    Directory.Move(hidden, games);
     data.SetUltimaFolder(Path.Combine(PathHelper.DataPath, "Games", "UltimaOnline"), false);
     Save("3-address", new MainWindow());
 
     data.SetServerAddress("127.0.0.1:9");
-    Save("4-main", new MainWindow(), null, 12);
+    Save("4-main", new MainWindow(), window =>
+    {
+        window.View.CanPlay = true;
+        window.View.Notice = CONSTANTS.NOTICE_NO_SERVER;
+        window.View.NoticeButton = CONSTANTS.BUTTON_ADDRESS;
+    }, 12);
 
     data.Add("WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW", "x");
     for (int i = 0; i < 6; i++)

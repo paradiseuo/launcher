@@ -47,7 +47,11 @@ public sealed class AddressSetupView : UserControl
     }
 
     /// <summary>Fills in the address to start from.</summary>
-    public void Suggest(string text) => address.Text = text;
+    public void Suggest(string text)
+    {
+        address.Text = text;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => address.Focus());
+    }
 
     private async void Continue()
     {
