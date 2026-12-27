@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -48,13 +50,33 @@ internal sealed class AccountOptionsWindow : DialogWindow
         delay.IsVisible = settings.Reconnect;
         reconnect.IsCheckedChanged += (_, _) => delay.IsVisible = reconnect.IsChecked == true;
 
+        Button copy = Ui.Button("Copy Settings From", CopySettings);
         Button change = Ui.Button("Change Password", ChangePassword);
         Button remove = Ui.Button("Remove Account", Remove, "danger");
         change.HorizontalAlignment = remove.HorizontalAlignment = HorizontalAlignment.Stretch;
-        change.Margin = new Thickness(0, 6, 0, 0);
+        copy.HorizontalAlignment = HorizontalAlignment.Stretch;
+        copy.Margin = new Thickness(0, 6, 0, 0);
+        copy.IsEnabled = LauncherData.Current.ActiveAccounts.Any(other => other != account && Directory.Exists(other.FolderPath));
 
-        Body.Children.AddRange([hide, ask, reconnect, delay, music, change, remove]);
+        Body.Children.AddRange([hide, ask, reconnect, delay, music, copy, change, remove]);
         AddButtons("Save", Save);
+    }
+
+    private async void CopySettings()
+    {
+        // An open game saves its own settings when it closes, which would undo the copy.
+        if (UpdateHelper.IsClientRunning())
+        {
+            ShowError(CONSTANTS.NOTICE_CLOSE_TO_COPY);
+            return;
+        }
+
+        var window = new CopySettingsWindow(account);
+        await window.ShowDialog(this);
+
+        // The options here are out of date now, and saving them would write over the new ones.
+        if (window.IsDone)
+            Finish();
     }
 
     private async void ChangePassword()
