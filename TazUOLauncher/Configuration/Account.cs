@@ -8,7 +8,7 @@ namespace TazUOLauncher;
 internal sealed class Account
 {
     private const int VISIBLE_LETTERS = 3;
-    private const string HIDDEN_LETTERS = "****";
+    private const string HIDDEN_LETTERS = "***";
     private const string LAST_CHARACTER_FILE = "last_character.json";
 
     /// <summary>The account's folder inside <c>Settings</c>, such as <c>Account 1</c>.</summary>
@@ -33,7 +33,7 @@ internal sealed class Account
     [JsonIgnore]
     public bool HasPassword => PasswordVault.Decrypt(EncryptedPassword).Length > 0;
 
-    /// <summary>The username as the launcher shows it. Always four stars, so its length isn't given away either.</summary>
+    /// <summary>The username as the launcher shows it. Always three stars, so its length isn't given away either.</summary>
     [JsonIgnore]
     public string DisplayName
     {

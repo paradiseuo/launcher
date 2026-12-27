@@ -82,7 +82,7 @@ static void CheckAccounts()
     Require(data.ActiveAccounts.Count() == 2, "a removed account is hidden");
     Require(data.Add("Merrick", "secret word").Folder == "Account 1", "a removed account gets its settings back");
     data.Find("rosalind")!.HideUsername = true;
-    Require(data.Find("rosalind")!.DisplayName == "ros****", "a hidden name shows three letters");
+    Require(data.Find("rosalind")!.DisplayName == "ros***", "a hidden name shows three letters");
     data.Save();
 
     Directory.CreateDirectory(Path.Combine(first.FolderPath, "Ysolde"));
