@@ -70,7 +70,7 @@ internal sealed class AccountWindow : DialogWindow
     private static string TitleFor(LoginReason reason, string name) => reason switch
     {
         LoginReason.New => "New Account",
-        LoginReason.Existing => "Add Account",
+        LoginReason.Existing => "Existing Account",
         LoginReason.ChangePassword => $"New Password for {name}",
         _ => $"Log In to {name} Again"
     };
