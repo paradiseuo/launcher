@@ -5,37 +5,37 @@ using System.Reflection;
 namespace TazUOLauncher;
 
 /// <summary>
-/// Puts the launcher on the desktop and in the application menu on Linux. A program file can't carry an icon of its own
-/// there, so a plain link to it never shows one.
+/// Keeps a shortcut with the launcher's icon in the launcher's folder on Linux, where a program file can't carry an icon
+/// of its own. It holds full paths, so it's written on start instead of being part of the download.
 /// </summary>
 internal static class LinuxShortcut
 {
     private const string ICON_RESOURCE = "TazUOLauncher.Resources.icon.png";
-    private const string FILE_NAME = "paradiseuo.desktop";
+    private const string SHORTCUT_FILE = "ParadiseUO.desktop";
+    private const string ICON_FILE = "icon.png";
 
-    /// <summary>Makes both shortcuts, replacing any it made before.</summary>
-    /// <returns>False when they couldn't be written.</returns>
-    public static bool TryCreate()
+    private static string IconPath => Path.Combine(PathHelper.SettingsPath, ICON_FILE);
+
+    /// <summary>Writes the shortcut, unless it's there already and points to the right place.</summary>
+    public static void Refresh()
     {
+        if (!PlatformHelper.IsLinux || !Updater.IsPacked)
+            return;
+
         try
         {
-            string data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);
-            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            string icon = Path.Combine(data, "icons", "hicolor", "256x256", "apps", "paradiseuo.png");
-            string entry = BuildEntry(Path.GetFullPath(Environment.ProcessPath!), icon);
+            string shortcut = Path.Combine(PathHelper.LauncherPath, SHORTCUT_FILE);
+            string entry = BuildEntry(Path.GetFullPath(Environment.ProcessPath!), IconPath);
 
-            WriteIcon(icon);
-            WriteEntry(Path.Combine(data, "applications"), entry);
+            if (File.Exists(IconPath) && File.Exists(shortcut) && File.ReadAllText(shortcut) == entry)
+                return;
 
-            if (Directory.Exists(desktop))
-                WriteEntry(desktop, entry);
-
-            return true;
+            WriteIcon(IconPath);
+            WriteEntry(shortcut, entry);
         }
-        catch (Exception ex)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Console.WriteLine($"Failed to create the shortcut: {ex.Message}");
-            return false;
+            Console.Error.WriteLine(e);
         }
     }
 
@@ -74,11 +74,8 @@ internal static class LinuxShortcut
         source.CopyTo(target);
     }
 
-    private static void WriteEntry(string folder, string entry)
+    private static void WriteEntry(string path, string entry)
     {
-        string path = Path.Combine(folder, FILE_NAME);
-
-        Directory.CreateDirectory(folder);
         File.WriteAllText(path, entry);
 
         // Desktops ask before opening a shortcut that isn't marked as a program.
