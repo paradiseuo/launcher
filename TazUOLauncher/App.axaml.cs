@@ -20,6 +20,7 @@ public partial class App : Application
             bool hadSettings = LauncherData.Load();
             OldFiles.MoveIntoSettings(LauncherData.Current, !hadSettings);
             OldFiles.DeleteLooseFiles();
+            LinuxShortcut.Refresh();
             desktop.MainWindow = new MainWindow();
         }
 

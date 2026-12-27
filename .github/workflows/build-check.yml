@@ -51,7 +51,7 @@ jobs:
           cat ../run.log
           find . | sort
           test "$code" = "124"
-          test "$(ls -A | sort | tr '\n' ' ')" = "ParadiseUOLauncher Settings "
+          test "$(ls -A | sort | tr '\n' ' ')" = "ParadiseUO.desktop ParadiseUOLauncher Settings "
 
   screens:
     if: ${{ !github.event.deleted }}

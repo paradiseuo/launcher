@@ -17,6 +17,7 @@ CheckAddresses();
 CheckOldProfiles();
 CheckUltimaFolders();
 CheckAccounts();
+CheckShortcut();
 
 AppBuilder.Configure<App>()
     .UseSkia()
@@ -34,6 +35,13 @@ static void CheckAddresses()
     Require(!ServerAddress.TryParse("", out _), "an empty address");
     Require(!ServerAddress.TryParse("not an address", out _), "words");
     Require(!ServerAddress.TryParse("10.0.0.5:99999", out _), "a port out of range");
+}
+
+static void CheckShortcut()
+{
+    string entry = LinuxShortcut.BuildEntry("/games/My $hard 100%/ParadiseUOLauncher", "/icons/paradiseuo.png");
+    Require(entry.Contains("Exec=\"/games/My \\\\$hard 100%%/ParadiseUOLauncher\"\n"), "a shortcut to a folder with odd letters");
+    Require(entry.Contains("Icon=/icons/paradiseuo.png\n"), "the shortcut's icon");
 }
 
 static void CheckOldProfiles()
