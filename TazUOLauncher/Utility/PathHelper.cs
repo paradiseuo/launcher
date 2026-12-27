@@ -20,8 +20,8 @@ public static class PathHelper
 
     /// <summary>Gets the directory used for writable launcher data.</summary>
     public static string DataPath { get; } = GetDataPath();
-    public static string ProfilesPath { get; set; } = Path.Combine(DataPath, "Profiles");
-    public static string SettingsPath { get; set; } = Path.Combine(ProfilesPath, "Settings");
+    /// <summary>Everything saved for the player: the launcher's own file, and a folder for each account.</summary>
+    public static string SettingsPath { get; } = Path.Combine(DataPath, "Settings");
 
     /// <summary>Writable client directory; app bundles store it in Application Support.</summary>
     public static string ClientPath { get; set; } = Path.Combine(DataPath, CONSTANTS.CLIENT_DIRECTORY_NAME);
