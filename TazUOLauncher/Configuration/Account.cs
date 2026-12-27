@@ -9,6 +9,7 @@ internal sealed class Account
 {
     private const int VISIBLE_LETTERS = 3;
     private const string HIDDEN_LETTERS = "****";
+    private const string LAST_CHARACTER_FILE = "last_character.json";
 
     /// <summary>The account's folder inside <c>Settings</c>, such as <c>Account 1</c>.</summary>
     public string Folder { get; set; } = string.Empty;
@@ -55,6 +56,41 @@ internal sealed class Account
     /// <summary>The client's own settings file for this account, given to it with <c>-settings</c>.</summary>
     [JsonIgnore]
     public string ClientSettingsPath => Path.Combine(FolderPath, "client.json");
+
+    /// <summary>
+    /// Replaces this account's settings with another's. The login, the characters, and their windows stay as they are.
+    /// </summary>
+    /// <returns>Whether every file was copied.</returns>
+    public bool CopySettingsFrom(Account other)
+    {
+        try
+        {
+            string backups = Directory.CreateDirectory(Path.Combine(FolderPath, "before copying")).FullName;
+
+            // Characters are folders, so only the account's own settings are files here.
+            foreach (string file in Directory.GetFiles(other.FolderPath))
+            {
+                string name = Path.GetFileName(file);
+
+                if (name == LAST_CHARACTER_FILE)
+                    continue;
+
+                string target = Path.Combine(FolderPath, name);
+
+                if (File.Exists(target))
+                    File.Copy(target, Path.Combine(backups, name), true);
+
+                File.Copy(file, target, true);
+            }
+
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine(e);
+            return false;
+        }
+    }
 
     /// <summary>Saves the password, or only remembers to ask for it when it can't be encrypted.</summary>
     public void SetPassword(string password)

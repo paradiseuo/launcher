@@ -84,6 +84,16 @@ static void CheckAccounts()
     data.Find("rosalind")!.HideUsername = true;
     Require(data.Find("rosalind")!.DisplayName == "ros****", "a hidden name shows three letters");
     data.Save();
+
+    Directory.CreateDirectory(Path.Combine(first.FolderPath, "Ysolde"));
+    Directory.CreateDirectory(second.FolderPath);
+    File.WriteAllText(Path.Combine(first.FolderPath, "options.json"), "mine");
+    File.WriteAllText(Path.Combine(first.FolderPath, "last_character.json"), "Ysolde");
+    File.WriteAllText(Path.Combine(second.FolderPath, "options.json"), "old");
+    Require(second.CopySettingsFrom(first), "settings are copied");
+    Require(File.ReadAllText(Path.Combine(second.FolderPath, "options.json")) == "mine", "the other account's options are used");
+    Require(File.ReadAllText(Path.Combine(second.FolderPath, "before copying", "options.json")) == "old", "the replaced options are kept");
+    Require(!File.Exists(Path.Combine(second.FolderPath, "last_character.json")) && !Directory.Exists(Path.Combine(second.FolderPath, "Ysolde")), "characters aren't copied");
 }
 
 static void CheckUltimaFolders()
@@ -157,6 +167,7 @@ void TakePictures()
     Save("7-add-account", new AccountWindow(LoginReason.Existing), null, 0);
     Save("8-account-options", new AccountOptionsWindow(data.Find("merrick")!), null, 0);
     Save("9-options", new LauncherOptionsWindow(), null, 0);
+    Save("10-copy-settings", new CopySettingsWindow(data.Find("merrick")!), null, 0);
 }
 
 // Shows a window, lets it settle, changes it, and saves what it looks like.

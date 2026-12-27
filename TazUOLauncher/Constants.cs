@@ -43,6 +43,8 @@ internal static class CONSTANTS {
     public const string NOTICE_CLIENT_WAITING = "A game update will install when the game closes.";
     public const string NOTICE_NO_SERVER = "Can't reach the server. It may be restarting.";
     public const string NOTICE_BAD_ADDRESS = "The server's address isn't valid.";
+    public const string NOTICE_CLOSE_TO_COPY = "Close the game first. It saves its settings when it closes, which would undo the copy.";
+    public const string NOTICE_COPY_FAILED = "Some of the settings couldn't be copied. The old ones are in the account's \"before copying\" folder.";
     public const string NOTICE_START_FAILED = "The game could not be started.";
 
     public const string BUTTON_UPDATE = "Update";

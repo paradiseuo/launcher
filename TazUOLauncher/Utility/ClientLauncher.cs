@@ -55,6 +55,9 @@ internal static class ClientLauncher
         Add("-plugins");
         Add("-launcher_account");
 
+        if (account.HideUsername)
+            Add("-hide_username");
+
         foreach (string extra in account.ExtraArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             Add(extra);
 
