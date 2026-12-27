@@ -19,14 +19,6 @@ internal static class UpdateHelper
 
     public static async Task GetAllReleaseData(ReleaseChannel priorityChannel)
     {
-        if (BuildInfo.IsDebug)
-        {
-            var d = new GitHubReleaseData() { name = "Version v10.10.10.0"};
-            if (!ReleaseData.TryAdd(priorityChannel, d))
-                ReleaseData[priorityChannel] = d;
-            return;
-        }
-        
         await TryGetReleaseData(priorityChannel);
         await Task.Delay(1000);
         await TryGetReleaseData(ReleaseChannel.LAUNCHER);
@@ -43,14 +35,8 @@ internal static class UpdateHelper
             case ReleaseChannel.MAIN:
                 url = CONSTANTS.MAIN_CHANNEL_RELEASE_URL;
                 break;
-            case ReleaseChannel.DEV:
-                url = CONSTANTS.DEV_CHANNEL_RELEASE_URL;
-                break;
             case ReleaseChannel.LAUNCHER:
                 url = CONSTANTS.LAUNCHER_RELEASE_URL;
-                break;
-            case ReleaseChannel.NET472:
-                url = CONSTANTS.NET472_CHANNEL_RELEASE_URL;
                 break;
             default:
                 url = CONSTANTS.MAIN_CHANNEL_RELEASE_URL;
@@ -133,7 +119,7 @@ internal static class UpdateHelper
     }
 
     /// <summary>
-    /// Only supports dev/main not launcher channel
+    /// Installs the client. The launcher updates itself through <see cref="Updater"/>.
     /// </summary>
     /// <param name="channel"></param>
     /// <param name="downloadProgress"></param>
@@ -141,15 +127,13 @@ internal static class UpdateHelper
     /// <param name="parentWindow"></param>
     public static async void DownloadAndInstallZip(ReleaseChannel channel, DownloadProgress downloadProgress, Action onCompleted)
     {
-        if (!HaveData(channel)) return;
-
-        GitHubReleaseData releaseData = ReleaseData[channel];
-
-        if (releaseData == null || releaseData.assets == null)
+        if (!HaveData(channel) || ReleaseData[channel].assets == null)
         {
-            _ = TryGetReleaseData(channel);
+            onCompleted?.Invoke();
             return;
         }
+
+        GitHubReleaseData releaseData = ReleaseData[channel];
 
         string extractTo = PathHelper.ClientPath;
 

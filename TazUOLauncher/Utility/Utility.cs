@@ -1,12 +1,9 @@
-﻿using System;
-using System.ComponentModel;
-using System.Diagnostics;
+using System;
 using System.IO;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Xml;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -87,217 +84,6 @@ internal static class Utility
         }
     }
 
-    public static void LaunchClient(Profile profile, Window window, bool force = false)
-    {
-        string path = PathHelper.ClientExecutablePath(legacyOnly: LauncherSettings.GetLauncherSaveFile.DownloadChannel == ReleaseChannel.NET472);
-        string clientPath = Path.Combine(profile.CUOSettings.UltimaOnlineDirectory, "client.exe");
-
-        if (!File.Exists(path)) return;
-
-        if (!force && !profile.IgnoreClientVersionMismatch && ClientVersionHelper.TryParseFromFile(clientPath, out var version) && version != profile.CUOSettings.ClientVersion)
-        {
-            _ = ShowChoiceDialog(
-                window,
-                "Client version mismatch",
-                "The client version in the launcher settings does not match the client version on your system.\n\n" +
-                $"Launcher settings: {profile.CUOSettings.ClientVersion}\nClient on file: {version}\n\n" +
-                "Do you want to update the client version in the launcher settings to match the client version on file?",
-                ["Use version on file", "Keep my version", "Always keep my version"],
-                (choice) =>
-                {
-                    switch (choice)
-                    {
-                        case 0:
-                            profile.CUOSettings.ClientVersion = version;
-                            profile.Save();
-                            break;
-                        case 2:
-                            // Stop asking for this profile and always use the version the user entered.
-                            profile.IgnoreClientVersionMismatch = true;
-                            profile.Save();
-                            break;
-                    }
-
-                    LaunchClient(profile, window, true);
-                }
-            );
-
-            return;
-        }
-
-        try
-        {
-            ProcessStartInfo proc = new ProcessStartInfo(path, $"-settings \"{profile.GetSettingsFilePath()}\"");
-            proc.WorkingDirectory = PathHelper.ClientPath;
-            proc.Arguments += " -skipupdatecheck";
-            if (profile.CUOSettings.AutoLogin && !string.IsNullOrEmpty(profile.LastCharacterName))
-            {
-                proc.Arguments += $" -lastcharactername \"{profile.LastCharacterName}\"";
-            }
-
-            if (profile.CUOSettings.AutoLogin)
-            {
-                proc.Arguments += " -skiploginscreen";
-            }
-
-            if (!string.IsNullOrEmpty(profile.AdditionalArgs))
-            {
-                proc.Arguments += " " + profile.AdditionalArgs;
-            }
-
-            Process.Start(proc);
-        }
-        catch (Win32Exception ex)
-        {
-            Console.WriteLine(ex.ToString());
-            if (ex.Message.Contains("Permission denied"))
-            {
-                ((MainWindowViewModel)MainWindow.Instance.DataContext).DangerNoticeString =
-                    "Permission denied when trying to launch the client";
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.ToString());
-        }
-    }
-
-    public static bool TryImportCUOProfiles()
-    {
-        string CUOPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClassicUOLauncher", "launcher_settings.xml");
-        if (!File.Exists(CUOPath)) return false;
-
-        try
-        {
-            XmlDocument cuoLauncher = new XmlDocument();
-            cuoLauncher.Load(CUOPath);
-
-            XmlNode? root = cuoLauncher.DocumentElement;
-
-            if (root == null) return false;
-
-            XmlNode? profiles = root["profiles"];
-            if (profiles == null) return false;
-
-            foreach (XmlNode profile in profiles.ChildNodes)
-            {
-                Profile newProfile = new Profile();
-
-                if (profile.Name != "profile" || profile.Attributes == null) break;
-
-                foreach (XmlAttribute attr in profile.Attributes)
-                {
-                    if (attr.Name != null && attr.Value != null)
-                        switch (attr.Name)
-                        {
-                            case "name":
-                                newProfile.Name = attr.Value;
-                                break;
-                            case "username":
-                                newProfile.CUOSettings.Username = attr.Value;
-                                break;
-                            case "password":
-                                newProfile.CUOSettings.Password = attr.Value;
-                                break;
-                            case "server":
-                                newProfile.CUOSettings.IP = attr.Value;
-                                break;
-                            case "port":
-                                if (ushort.TryParse(attr.Value, out ushort port))
-                                {
-                                    newProfile.CUOSettings.Port = port;
-                                }
-                                break;
-                            case "charname":
-                                newProfile.LastCharacterName = attr.Value;
-                                break;
-                            case "client_version":
-                                newProfile.CUOSettings.ClientVersion = attr.Value;
-                                break;
-                            case "uopath":
-                                newProfile.CUOSettings.UltimaOnlineDirectory = attr.Value;
-                                break;
-                            case "last_server_index":
-                                if (ushort.TryParse(attr.Value, out ushort lserver))
-                                {
-                                    newProfile.CUOSettings.LastServerNum = lserver;
-
-                                }
-                                break;
-                            case "last_server_name":
-                                newProfile.CUOSettings.LastServerName = attr.Value;
-                                break;
-                            case "save_account":
-                                if (bool.TryParse(attr.Value, out bool sacount))
-                                {
-                                    newProfile.CUOSettings.SaveAccount = sacount;
-                                }
-                                break;
-                            case "autologin":
-                                if (bool.TryParse(attr.Value, out bool autolog))
-                                {
-                                    newProfile.CUOSettings.AutoLogin = autolog;
-                                }
-                                break;
-                            case "reconnect":
-                                if (bool.TryParse(attr.Value, out bool recon))
-                                {
-                                    newProfile.CUOSettings.Reconnect = recon;
-                                }
-                                break;
-                            case "reconnect_time":
-                                if (int.TryParse(attr.Value, out int n))
-                                {
-                                    newProfile.CUOSettings.ReconnectTime = n;
-                                }
-                                break;
-                            case "has_music":
-                                if (bool.TryParse(attr.Value, out bool nn))
-                                {
-                                    newProfile.CUOSettings.LoginMusic = nn;
-                                }
-                                break;
-                            case "use_verdata":
-                                if (bool.TryParse(attr.Value, out bool nnn))
-                                {
-                                    newProfile.CUOSettings.UseVerdata = nnn;
-                                }
-                                break;
-                            case "music_volume":
-                                if (int.TryParse(attr.Value, out int nnnn))
-                                {
-                                    newProfile.CUOSettings.LoginMusicVolume = nnnn;
-                                }
-                                break;
-                            case "encryption_type":
-                                if (byte.TryParse(attr.Value, out byte nnnnn))
-                                {
-                                    newProfile.CUOSettings.Encryption = nnnnn;
-                                }
-                                break;
-                            case "force_driver":
-                                if (byte.TryParse(attr.Value, out byte nnnnnn))
-                                {
-                                    newProfile.CUOSettings.ForceDriver = nnnnnn;
-                                }
-                                break;
-                            case "args":
-                                newProfile.AdditionalArgs = attr.Value;
-                                break;
-                        }
-                }
-                newProfile.Save();
-            }
-            return true;
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-        }
-
-        return false;
-    }
-
     public static async Task<string> OpenFolderDialog(Window parent, string title)
     {
         var topLevel = TopLevel.GetTopLevel(parent);
@@ -321,30 +107,7 @@ internal static class Utility
         return string.Empty;
     }
 
-    public static async Task<string> OpenFileDialog(Window parent, string title)
-    {
-        var topLevel = TopLevel.GetTopLevel(parent);
-        if (topLevel == null) return string.Empty;
-
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = title,
-            AllowMultiple = false
-        });
-
-        if (files.Count >= 1)
-        {
-            Console.WriteLine($"User selected folder: {files[0].Path.LocalPath}");
-            return files[0].Path.LocalPath;
-        }
-        else
-        {
-            Console.WriteLine("Looks like no file was selected.");
-        }
-        return string.Empty;
-    }
-
-    public static async Task<bool> ShowConfirmationDialog(Window parent, string title, string message, Action<bool> onResult = null)
+    public static async Task<bool> ShowConfirmationDialog(Window parent, string title, string message, Action<bool>? onResult = null)
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
@@ -357,8 +120,7 @@ internal static class Utility
         var dialog = new Window
         {
             Title = title,
-            Width = 500,
-            MinHeight = 200,
+            Width = 430,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             CanResize = false,
@@ -413,82 +175,6 @@ internal static class Utility
 
         buttonPanel.Children.Add(yesButton);
         buttonPanel.Children.Add(noButton);
-
-        panel.Children.Add(messageText);
-        panel.Children.Add(buttonPanel);
-
-        dialog.Content = panel;
-
-        await dialog.ShowDialog(parent);
-        onResult?.Invoke(result);
-        return result;
-    }
-
-    /// <summary>
-    ///     Shows a dialog with one button per entry in <paramref name="options" />.
-    ///     Returns the index of the clicked option, or -1 if the dialog was closed without a choice.
-    /// </summary>
-    public static async Task<int> ShowChoiceDialog(Window parent, string title, string message, string[] options, Action<int> onResult = null)
-    {
-        if (!Dispatcher.UIThread.CheckAccess())
-        {
-            var recallResult = await Dispatcher.UIThread.InvokeAsync(() => ShowChoiceDialog(parent, title, message, options, null));
-            //ensure call onResult outside UI thread scope
-            onResult?.Invoke(recallResult);
-            return recallResult;
-        }
-
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 600,
-            MinHeight = 200,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false,
-            ShowInTaskbar = false
-        };
-
-        var panel = new StackPanel
-        {
-            Margin = new Avalonia.Thickness(20),
-            Spacing = 20
-        };
-
-        var messageText = new TextBlock
-        {
-            Text = message,
-            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
-        };
-
-        var buttonPanel = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-            Spacing = 10
-        };
-
-        int result = -1;
-
-        for (var i = 0; i < options.Length; i++)
-        {
-            var optionIndex = i;
-
-            var button = new Button
-            {
-                Content = options[i],
-                MinWidth = 80,
-                Padding = new Avalonia.Thickness(10, 5)
-            };
-            button.Click += (s, e) =>
-            {
-                result = optionIndex;
-                dialog.Close();
-            };
-
-            buttonPanel.Children.Add(button);
-        }
 
         panel.Children.Add(messageText);
         panel.Children.Add(buttonPanel);

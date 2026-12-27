@@ -1,0 +1,112 @@
+using System;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+
+namespace TazUOLauncher;
+
+/// <summary>One account's options, opened from its card.</summary>
+internal sealed class AccountOptionsWindow : DialogWindow
+{
+    private readonly Account account;
+    private readonly ClientSettings settings;
+    private readonly CheckBox hide;
+    private readonly CheckBox ask;
+    private readonly CheckBox reconnect;
+    private readonly CheckBox music;
+    private readonly NumericUpDown seconds;
+
+    public AccountOptionsWindow(Account account) : base($"Options for {account.DisplayName}")
+    {
+        this.account = account;
+        settings = ClientSettings.Load(account);
+
+        hide = Ui.Check("Hide username", account.HideUsername, "Shows only the first three letters, for streaming.");
+        ask = Ui.Check("Ask for the password every time", account.AskForPassword,
+            "The launcher forgets the password, and you type it in the game.");
+        reconnect = Ui.Check("Reconnect automatically", settings.Reconnect);
+        music = Ui.Check("Login music", settings.LoginMusic);
+        seconds = new NumericUpDown
+        {
+            Minimum = 1,
+            Maximum = 60,
+            Increment = 1,
+            FormatString = "0",
+            Value = settings.ReconnectSeconds,
+            Width = 110
+        };
+
+        TextBlock wait = Ui.Line("Seconds between tries");
+        wait.VerticalAlignment = VerticalAlignment.Center;
+        var delay = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            Margin = new Thickness(26, -4, 0, 0),
+            Children = { seconds, wait }
+        };
+        delay.IsVisible = settings.Reconnect;
+        reconnect.IsCheckedChanged += (_, _) => delay.IsVisible = reconnect.IsChecked == true;
+
+        Button change = Ui.Button("Change Password", ChangePassword);
+        Button remove = Ui.Button("Remove Account", Remove, "danger");
+        change.HorizontalAlignment = remove.HorizontalAlignment = HorizontalAlignment.Stretch;
+        change.Margin = new Thickness(0, 6, 0, 0);
+
+        Body.Children.AddRange([hide, ask, reconnect, delay, music, change, remove]);
+        AddButtons("Save", Save);
+    }
+
+    private async void ChangePassword()
+    {
+        if (await AskPassword())
+            ask.IsChecked = false;
+    }
+
+    private async System.Threading.Tasks.Task<bool> AskPassword()
+    {
+        var window = new AccountWindow(LoginReason.ChangePassword, account.DisplayName);
+        await window.ShowDialog(this);
+
+        if (!window.IsDone)
+            return false;
+
+        account.SetPassword(window.Password);
+        LauncherData.Current.Save();
+        return true;
+    }
+
+    private async void Remove()
+    {
+        bool isSure = await Utility.ShowConfirmationDialog(this, "Remove Account",
+            $"Remove {account.DisplayName} from the launcher?\n\n" +
+            "Your characters stay safe on the server. The account's settings are kept too, in case you add it again.");
+
+        if (!isSure)
+            return;
+
+        account.IsRemoved = true;
+        account.EncryptedPassword = string.Empty;
+        LauncherData.Current.Save();
+        Finish();
+    }
+
+    private async void Save()
+    {
+        if (ask.IsChecked == true)
+            account.ForgetPassword();
+        else if (!account.HasPassword && !await AskPassword())
+            return;
+        else
+            account.AskForPassword = false;
+
+        account.HideUsername = hide.IsChecked == true;
+        LauncherData.Current.Save();
+
+        settings.Reconnect = reconnect.IsChecked == true;
+        settings.ReconnectSeconds = (int)Math.Clamp(seconds.Value ?? 1, 1, 60);
+        settings.LoginMusic = music.IsChecked == true;
+        settings.Save();
+        Finish();
+    }
+}

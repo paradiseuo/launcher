@@ -2,7 +2,57 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="TazUOLauncher.App"
     xmlns:semi="https://irihi.tech/semi" RequestedThemeVariant="Dark">
 
+    <Application.Resources>
+        <!-- Every button in the launcher. "primary" is blue, and "danger" has red text. -->
+        <ControlTheme x:Key="LauncherButton" TargetType="Button">
+            <Setter Property="Background" Value="#35393F" />
+            <Setter Property="Foreground" Value="#DFE5EA" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^.primary">
+                <Setter Property="Background" Value="#2374AB" />
+                <Setter Property="Foreground" Value="White" />
+            </Style>
+            <Style Selector="^.danger">
+                <Setter Property="Foreground" Value="#FC7A68" />
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#Frame">
+                <Setter Property="Opacity" Value="0.85" />
+            </Style>
+            <Style Selector="^:pressed /template/ Border#Frame">
+                <Setter Property="Opacity" Value="0.7" />
+            </Style>
+            <Style Selector="^:focus-visible">
+                <Setter Property="BorderBrush" Value="White" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.5" />
+            </Style>
+        </ControlTheme>
+    </Application.Resources>
+
     <Application.Styles>
         <semi:SemiTheme Locale="en-US"/>
+        <Style Selector="Button">
+            <Setter Property="Theme" Value="{StaticResource LauncherButton}" />
+        </Style>
     </Application.Styles>
 </Application>

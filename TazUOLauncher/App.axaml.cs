@@ -17,6 +17,9 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             PathHelper.Initialize();
+            bool hadSettings = LauncherData.Load();
+            OldFiles.MoveIntoSettings(LauncherData.Current, !hadSettings);
+            OldFiles.DeleteLooseFiles();
             desktop.MainWindow = new MainWindow();
         }
 

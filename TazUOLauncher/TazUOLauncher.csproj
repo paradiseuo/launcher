@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>ParadiseUOLauncher</AssemblyName>
@@ -8,10 +8,12 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <AssemblyVersion>3.0.17.0</AssemblyVersion>
-    <FileVersion>3.0.17.0</FileVersion>
+    <AssemblyVersion>3.1.0.0</AssemblyVersion>
+    <FileVersion>3.1.0.0</FileVersion>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,15 +21,12 @@
     <PackageReference Include="Avalonia.Desktop" Version="11.3.12" />
     <!-- Avalonia.FreeDesktop currently pulls in the vulnerable 0.21.2; 0.21.3 includes the GHSA-xrw6-gwf8-vvr9 fix. -->
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
-    <PackageReference Include="Avalonia.HtmlRenderer" Version="11.2.0" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.12" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.12" />
     <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
     <PackageReference Include="Avalonia.Diagnostics" Version="11.3.12">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Markdig" Version="0.45.0" />
     <!-- <PackageReference Include="Material.Avalonia" Version="3.9.2" /> -->
     <PackageReference Include="Semi.Avalonia" Version="11.3.7.3" />
   </ItemGroup>
@@ -37,18 +36,22 @@
     <EmbeddedResource Include="Resources\**\*" />
   </ItemGroup>
 
-  <Target Name="BuildUpdater" AfterTargets="Build">
+  <!-- Publishing packs the updater inside the launcher, so the launcher's folder holds only the launcher. -->
+  <Target Name="PackUpdater" BeforeTargets="AssignTargetPaths" Condition="'$(_IsPublishing)' == 'true'">
+    <PropertyGroup>
+      <UpdaterFolder>$(MSBuildThisFileDirectory)$(IntermediateOutputPath)updater/</UpdaterFolder>
+    </PropertyGroup>
     <MSBuild Projects="$(MSBuildThisFileDirectory)..\TazUOUpdater\TazUOUpdater.csproj"
-             Targets="Restore;Build"
-             Properties="Configuration=$(Configuration);OutputPath=$(TargetDir)\update" />
-  </Target>
-
-  <Target Name="PublishUpdater" AfterTargets="Publish">
-    <ConvertToAbsolutePath Paths="$(PublishDir)">
-      <Output TaskParameter="AbsolutePaths" PropertyName="AbsolutePublishDir" />
-    </ConvertToAbsolutePath>
+             Targets="Restore"
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PackingStep=Restore" />
     <MSBuild Projects="$(MSBuildThisFileDirectory)..\TazUOUpdater\TazUOUpdater.csproj"
-             Targets="Restore;Publish"
-             Properties="Configuration=$(Configuration);PublishDir=$(AbsolutePublishDir)\update;RuntimeIdentifier=$(RuntimeIdentifier)" />
+             Targets="Publish"
+             Properties="Configuration=$(Configuration);PublishDir=$(UpdaterFolder);RuntimeIdentifier=$(RuntimeIdentifier)" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(UpdaterFolder)ParadiseUOUpdater" Condition="Exists('$(UpdaterFolder)ParadiseUOUpdater')"
+                        LogicalName="ParadiseUOUpdater" WithCulture="false" />
+      <EmbeddedResource Include="$(UpdaterFolder)ParadiseUOUpdater.exe" Condition="Exists('$(UpdaterFolder)ParadiseUOUpdater.exe')"
+                        LogicalName="ParadiseUOUpdater" WithCulture="false" />
+    </ItemGroup>
   </Target>
 </Project>
