@@ -18,6 +18,7 @@ CheckOldProfiles();
 CheckUltimaFolders();
 CheckAccounts();
 CheckShortcut();
+CheckHalfPublishedRelease();
 
 AppBuilder.Configure<App>()
     .UseSkia()
@@ -42,6 +43,15 @@ static void CheckShortcut()
     string entry = LinuxShortcut.BuildEntry("/games/My $hard 100%/ParadiseUOLauncher", "/icons/paradiseuo.png");
     Require(entry.Contains("Exec=\"/games/My \\\\$hard 100%%/ParadiseUOLauncher\"\n"), "a shortcut to a folder with odd letters");
     Require(entry.Contains("Icon=/icons/paradiseuo.png\n"), "the shortcut's icon");
+}
+
+static void CheckHalfPublishedRelease()
+{
+    var zip = new GitHubReleaseData.Asset { name = PlatformHelper.GetPlatformZipName(), browser_download_url = "https://example.com" };
+    var other = new GitHubReleaseData.Asset { name = "other-system.zip", browser_download_url = "https://example.com" };
+    Require(!UpdateHelper.HasClientZip(new GitHubReleaseData()), "a release with no files yet");
+    Require(!UpdateHelper.HasClientZip(new GitHubReleaseData { assets = [other] }), "a release still missing this system's zip");
+    Require(UpdateHelper.HasClientZip(new GitHubReleaseData { assets = [other, zip] }), "a finished release");
 }
 
 static void CheckOldProfiles()

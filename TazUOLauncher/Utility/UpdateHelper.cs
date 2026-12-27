@@ -24,6 +24,35 @@ internal static class UpdateHelper
         await TryGetReleaseData(ReleaseChannel.LAUNCHER);
     }
 
+    /// <summary>
+    /// Makes sure the latest client release has this system's zip, asking GitHub again if it didn't. A release can be seen
+    /// while its files are still being uploaded, and only the version file is checked every minute, so nothing else would
+    /// notice the missing zip arrive.
+    /// </summary>
+    /// <returns>Whether there is a zip to install.</returns>
+    public static async Task<bool> FindClientZipAsync()
+    {
+        if (HaveData(ReleaseChannel.MAIN) && HasClientZip(ReleaseData[ReleaseChannel.MAIN]))
+            return true;
+
+        GitHubReleaseData? latest = await TryGetReleaseData(ReleaseChannel.MAIN);
+
+        return latest != null && HasClientZip(latest);
+    }
+
+    /// <summary>Whether a release has this system's zip, fully uploaded.</summary>
+    internal static bool HasClientZip(GitHubReleaseData release)
+    {
+        foreach (GitHubReleaseData.Asset asset in release.assets ?? [])
+        {
+            if (asset.name != null && asset.name.EndsWith(PlatformHelper.GetPlatformZipName())
+                && asset.browser_download_url != null && asset.state is (null or "uploaded"))
+                return true;
+        }
+
+        return false;
+    }
+
     private static async Task<GitHubReleaseData?> TryGetReleaseData(ReleaseChannel channel)
     {
         string url;

@@ -26,6 +26,8 @@ public partial class MainWindow : Window
     private bool launcherNeedsManualUpdate;
 
     private bool launcherDownloadFailed;
+    private bool clientStillPublishing;
+    private bool clientDownloadFailed;
 
     /// <summary>A client is waiting to be installed: an update, a first install, or a reinstall.</summary>
     private bool clientUpdateWaiting;
@@ -335,6 +337,14 @@ public partial class MainWindow : Window
         if (!clientUpdateWaiting || view.IsDownloading || !UpdateHelper.HaveData(ReleaseChannel.MAIN))
             return;
 
+        clientStillPublishing = !await UpdateHelper.FindClientZipAsync();
+
+        if (clientStillPublishing)
+        {
+            RefreshNotice();
+            return;
+        }
+
         if (!await UpdateHelper.ProcessRunningShouldWeProceed(this))
             return;
 
@@ -346,7 +356,8 @@ public partial class MainWindow : Window
         view.Progress = null;
         clientUpdateWaiting = false;
         RefreshClientStatus();
-        clientUpdateWaiting |= UpdateHelper.ReleaseData[ReleaseChannel.MAIN].GetVersion() > ClientHelper.LocalClientVersion;
+        clientDownloadFailed = UpdateHelper.ReleaseData[ReleaseChannel.MAIN].GetVersion() > ClientHelper.LocalClientVersion;
+        clientUpdateWaiting |= clientDownloadFailed;
         RefreshNotice();
     }
 
@@ -445,8 +456,9 @@ public partial class MainWindow : Window
             LauncherUpdateState.ReadyToRestart => CONSTANTS.RESTART,
             _ => CONSTANTS.PLAY
         };
-        view.CanPlay = launcherUpdate is LauncherUpdateState.Available or LauncherUpdateState.ReadyToRestart
-                       || clientStatus == ClientStatus.READY;
+        view.CanPlay = !view.IsDownloading
+                       && (launcherUpdate is LauncherUpdateState.Available or LauncherUpdateState.ReadyToRestart
+                           || clientStatus == ClientStatus.READY);
 
         (view.Notice, view.NoticeButton, noticeAction) = FindNotice();
     }
@@ -475,6 +487,12 @@ public partial class MainWindow : Window
             return (launcherDownloadFailed ? CONSTANTS.NOTICE_LAUNCHER_FAILED : CONSTANTS.NOTICE_LAUNCHER_UPDATE,
                 CONSTANTS.BUTTON_DOWNLOAD, () => WebLinks.OpenURLInBrowser(CONSTANTS.LAUNCHER_LATEST_URL));
         }
+
+        if (clientUpdateWaiting && clientStillPublishing)
+            return (CONSTANTS.NOTICE_CLIENT_PUBLISHING, CONSTANTS.BUTTON_TRY_AGAIN, () => _ = InstallClientAsync());
+
+        if (clientUpdateWaiting && clientDownloadFailed && !UpdateHelper.IsClientRunning())
+            return (CONSTANTS.NOTICE_CLIENT_FAILED, CONSTANTS.BUTTON_TRY_AGAIN, () => _ = InstallClientAsync());
 
         if (clientStatus == ClientStatus.NO_LOCAL_CLIENT)
             return (CONSTANTS.NOTICE_CLIENT_MISSING, CONSTANTS.BUTTON_INSTALL, () => _ = RetryInstallAsync());

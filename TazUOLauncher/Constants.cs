@@ -40,6 +40,8 @@ internal static class CONSTANTS {
     public const string NOTICE_LAUNCHER_FAILED = "The launcher update failed to download.";
     public const string NOTICE_CLIENT_MISSING = "The game isn't installed yet.";
     public const string NOTICE_CLIENT_UPDATE = "A game update is available.";
+    public const string NOTICE_CLIENT_PUBLISHING = "A game update is still being uploaded. It will install in a few minutes.";
+    public const string NOTICE_CLIENT_FAILED = "The game update failed to download.";
     public const string NOTICE_CLIENT_WAITING = "A game update will install when the game closes.";
     public const string NOTICE_NO_SERVER = "Can't reach the server. It may be restarting.";
     public const string NOTICE_BAD_ADDRESS = "The server's address isn't valid.";
@@ -48,6 +50,7 @@ internal static class CONSTANTS {
     public const string NOTICE_START_FAILED = "The game could not be started.";
 
     public const string BUTTON_UPDATE = "Update";
+    public const string BUTTON_TRY_AGAIN = "Try Again";
     public const string BUTTON_RESTART = "Restart Launcher";
     public const string BUTTON_DOWNLOAD = "Download";
     public const string BUTTON_INSTALL = "Install";
