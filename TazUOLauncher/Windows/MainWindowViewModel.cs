@@ -16,8 +16,8 @@ public enum LauncherScreen
 /// <summary>Everything the main window shows that can change.</summary>
 public class MainWindowViewModel : INotifyPropertyChanged
 {
-    /// <summary>Width of a card's Play button, which the download bar fills.</summary>
-    private const double PLAY_WIDTH = 95;
+    /// <summary>Width of the notice inside its padding, which the download bar fills.</summary>
+    private const double PROGRESS_BAR_WIDTH = 185;
 
     private LauncherScreen screen = LauncherScreen.Main;
     private string remoteVersion = string.Format(CONSTANTS.REMOTE_VERSION_FORMAT, "Checking...");
@@ -89,12 +89,11 @@ public class MainWindowViewModel : INotifyPropertyChanged
     {
         get => progress;
         set => Set(ref progress, value is { } percent ? Math.Clamp(percent, 0, 100) : (int?)null,
-            [nameof(IsDownloading), nameof(ProgressText), nameof(ProgressWidth)]);
+            [nameof(IsDownloading), nameof(ProgressWidth)]);
     }
 
     public bool IsDownloading => progress != null;
-    public string ProgressText => $"{progress ?? 0}%";
-    public double ProgressWidth => PLAY_WIDTH * (progress ?? 0) / 100;
+    public double ProgressWidth => PROGRESS_BAR_WIDTH * (progress ?? 0) / 100;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

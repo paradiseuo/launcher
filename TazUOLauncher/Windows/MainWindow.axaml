@@ -20,15 +20,8 @@
                                             Foreground="White" TextTrimming="CharacterEllipsis" Margin="6,4,6,8" />
                                         <Grid ColumnDefinitions="95,5,95" Height="31">
                                             <Button Classes="primary" Content="{Binding Main.PlayText}" IsEnabled="{Binding Main.CanPlay}"
-                                                IsVisible="{Binding !Main.IsDownloading}" Click="PlayClicked" Padding="0"
+                                                Click="PlayClicked" Padding="0"
                                                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-                                            <Border Background="#26343F" CornerRadius="4" ClipToBounds="True" IsVisible="{Binding Main.IsDownloading}">
-                                                <Panel>
-                                                    <Border Background="#2374AB" HorizontalAlignment="Left" Width="{Binding Main.ProgressWidth}" />
-                                                    <TextBlock Text="{Binding Main.ProgressText}" Foreground="White" FontWeight="SemiBold"
-                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                </Panel>
-                                            </Border>
                                             <Button Grid.Column="2" Content="OPTIONS" Click="AccountOptionsClicked" Padding="0"
                                                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                                         </Grid>
@@ -43,6 +36,9 @@
                     IsVisible="{Binding HasNotice}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="{Binding Notice}" Foreground="#FFC772" TextWrapping="Wrap" />
+                        <Border Height="8" Background="#5C4B23" CornerRadius="4" ClipToBounds="True" IsVisible="{Binding IsDownloading}">
+                            <Border Background="#FFC772" HorizontalAlignment="Left" Width="{Binding ProgressWidth}" />
+                        </Border>
                         <Button Content="{Binding NoticeButton}" IsVisible="{Binding HasNoticeButton}" Click="NoticeClicked"
                             HorizontalAlignment="Stretch" />
                     </StackPanel>
