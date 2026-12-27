@@ -37,6 +37,22 @@ jobs:
             exit 1
           fi
 
+      # Runs the finished launcher beside an older one's files, which it should put away or delete.
+      - name: Start it over an older install
+        if: runner.os == 'Linux'
+        run: |
+          cd published
+          mkdir -p update Profiles/Settings
+          touch update/ParadiseUOUpdater ParadiseUOLauncher.pdb libSkiaSharp.so libHarfBuzzSharp.so
+          echo '{"AutoDownloadUpdates":false}' > launcherdata.json
+          echo '{"Name":"Main","SettingsFile":"b"}' > Profiles/a.json
+          echo '{"username":"merrick","password":"1-AB"}' > Profiles/Settings/b.json
+          timeout 20 xvfb-run -a ./ParadiseUOLauncher > ../run.log 2>&1 || code=$?
+          cat ../run.log
+          find . | sort
+          test "$code" = "124"
+          test "$(ls -A | sort | tr '\n' ' ')" = "ParadiseUOLauncher Settings "
+
   screens:
     if: ${{ !github.event.deleted }}
     runs-on: ubuntu-latest
