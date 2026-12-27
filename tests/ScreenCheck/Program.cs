@@ -7,7 +7,7 @@ using TazUOLauncher;
 
 // Checks how the launcher keeps its settings, then saves a picture of every screen to the folder given.
 string output = Directory.CreateDirectory(args.Length > 0 ? args[0] : "screens").FullName;
-string keys = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "..", $"keys-{Guid.NewGuid():N}")).FullName;
+string keys = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "..", $".keys-{Guid.NewGuid():N}")).FullName;
 PasswordVault.KeyFolderOverride = keys;
 
 if (Directory.Exists(PathHelper.SettingsPath))
