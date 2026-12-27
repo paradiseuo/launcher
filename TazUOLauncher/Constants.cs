@@ -58,6 +58,8 @@ internal static class CONSTANTS {
     public const string UO_WRONG_FOLDER = "Ultima Online isn't in that folder. Choose the one with client.exe in it.";
     public const string UO_LOST = "Ultima Online is no longer in {0}";
 
+    public const string SHORTCUT_FAILED = "The shortcut could not be created.";
+
     public const string ADDRESS_INVALID = "That doesn't look like an address.";
     public const string ADDRESS_CHECKING = "Checking...";
     public const string ADDRESS_NO_ANSWER = "Nothing answers there. Check it for typos, or continue if the server is down.";

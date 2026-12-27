@@ -32,7 +32,27 @@ internal sealed class LauncherOptionsWindow : DialogWindow
         reinstall.Margin = new Thickness(0, 6, 0, 0);
 
         Body.Children.AddRange([Ui.Field("Ultima Online folder", row), Ui.Field("Server address", address), updates, reinstall]);
+
+        if (PlatformHelper.IsLinux)
+            Body.Children.Add(ShortcutButton());
+
         AddButtons("Save", Save);
+    }
+
+    private Button ShortcutButton()
+    {
+        Button shortcut = null!;
+        shortcut = Ui.Button("Create Shortcut", () =>
+        {
+            bool created = LinuxShortcut.TryCreate();
+            ShowError(created ? null : CONSTANTS.SHORTCUT_FAILED);
+
+            if (created)
+                shortcut.Content = "Shortcut Created";
+        });
+        shortcut.HorizontalAlignment = HorizontalAlignment.Stretch;
+        shortcut.Margin = new Thickness(0, 6, 0, 0);
+        return shortcut;
     }
 
     private async void ChooseFolder()
