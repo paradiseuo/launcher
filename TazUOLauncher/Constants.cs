@@ -43,7 +43,8 @@ internal static class CONSTANTS {
     public const string NOTICE_CLIENT_PUBLISHING = "A game update is still being uploaded. It will install in a few minutes.";
     public const string NOTICE_CLIENT_FAILED = "The game update failed to download.";
     public const string NOTICE_CLIENT_WAITING = "A game update will install when the game closes.";
-    public const string NOTICE_NO_SERVER = "Can't reach the server. It may be restarting.";
+    public const string NOTICE_NO_SERVER = "Can't reach the server. It may be restarting, or its address in Options may be wrong.";
+    public const string NOTICE_CHECKING_SERVER = "Checking the server...";
     public const string NOTICE_BAD_ADDRESS = "The server's address isn't valid.";
     public const string NOTICE_CLOSE_TO_COPY = "Close the game first. It saves its settings when it closes, which would undo the copy.";
     public const string NOTICE_COPY_FAILED = "Some of the settings couldn't be copied. The old ones are in the account's \"before copying\" folder.";
@@ -54,7 +55,6 @@ internal static class CONSTANTS {
     public const string BUTTON_RESTART = "Restart Launcher";
     public const string BUTTON_DOWNLOAD = "Download";
     public const string BUTTON_INSTALL = "Install";
-    public const string BUTTON_ADDRESS = "Change Address";
 
     public const string UO_SEARCHING = "Looking for Ultima Online inside this launcher's folder and beside it...";
     public const string UO_UNPATCHED = "Found Ultima Online, but it hasn't finished patching: {0}";
