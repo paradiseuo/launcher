@@ -193,8 +193,14 @@ void Save<T>(string name, T window, Action<T>? change = null, int seconds = 1) w
 {
     window.Show();
     Settle(seconds);
-    change?.Invoke(window);
-    Settle(0);
+
+    // Twice, since one of the window's own checks can finish in between and put its real notice back.
+    for (int i = 0; i < 2; i++)
+    {
+        change?.Invoke(window);
+        Settle(0);
+    }
+
     using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException($"{name} drew nothing.");
     frame.Save(Path.Combine(output, name + ".png"));
     Console.WriteLine($"{name}: {frame.PixelSize}");
