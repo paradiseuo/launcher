@@ -51,6 +51,12 @@ internal sealed class AccountOptionsWindow : DialogWindow
         reconnect.IsCheckedChanged += (_, _) => delay.IsVisible = reconnect.IsChecked == true;
 
         Button copy = Ui.Button("Copy Settings From", CopySettings);
+        Button export = Ui.Button("Export Settings", ExportSettings);
+        Button import = Ui.Button("Import Settings", ImportSettings);
+        export.HorizontalAlignment = import.HorizontalAlignment = HorizontalAlignment.Stretch;
+        export.IsEnabled = Directory.Exists(account.FolderPath);
+        Grid.SetColumn(import, 2);
+        var files = new Grid { ColumnDefinitions = new ColumnDefinitions("*,8,*"), Children = { export, import } };
         Button change = Ui.Button("Change Password", ChangePassword);
         Button remove = Ui.Button("Remove Account", Remove, "danger");
         change.HorizontalAlignment = remove.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -58,7 +64,7 @@ internal sealed class AccountOptionsWindow : DialogWindow
         copy.Margin = new Thickness(0, 6, 0, 0);
         copy.IsEnabled = LauncherData.Current.ActiveAccounts.Any(other => other != account && Directory.Exists(other.FolderPath));
 
-        Body.Children.AddRange([hide, ask, reconnect, delay, music, copy, change, remove]);
+        Body.Children.AddRange([hide, ask, reconnect, delay, music, copy, files, change, remove]);
         AddButtons("Save", Save);
     }
 
@@ -75,6 +81,25 @@ internal sealed class AccountOptionsWindow : DialogWindow
         await window.ShowDialog(this);
 
         // The options here are out of date now, and saving them would write over the new ones.
+        if (window.IsDone)
+            Finish();
+    }
+
+    private async void ExportSettings()
+    {
+        var window = new ExportSettingsWindow(account);
+        await window.ShowDialog(this);
+
+        if (window.IsDone)
+            ShowMessage(string.Format(CONSTANTS.EXPORT_DONE, window.ExportName), Ui.Text);
+    }
+
+    private async void ImportSettings()
+    {
+        var window = new ImportSettingsWindow(account);
+        await window.ShowDialog(this);
+
+        // As after a copy, the options here are out of date.
         if (window.IsDone)
             Finish();
     }

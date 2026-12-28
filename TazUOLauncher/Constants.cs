@@ -48,7 +48,17 @@ internal static class CONSTANTS {
     public const string NOTICE_BAD_ADDRESS = "The server's address isn't valid.";
     public const string NOTICE_CLOSE_TO_COPY = "Close the game first. It saves its settings when it closes, which would undo the copy.";
     public const string NOTICE_COPY_FAILED = "Some of the settings couldn't be copied. The old ones are in the account's \"before copying\" folder.";
+    public const string NOTICE_CLOSE_TO_EXPORT = "Close the game first. Its latest settings are only saved when it closes.";
+    public const string NOTICE_CLOSE_TO_IMPORT = "Close the game first. It saves its settings when it closes, which would undo the import.";
     public const string NOTICE_START_FAILED = "The game could not be started.";
+
+    public const string EXPORT_NUMBER_NAME = "Choose a name that says what this is. An account's number can change.";
+    public const string EXPORT_BAD_NAME = "A file can't have that name. Leave out periods at the start or end, and any of these: < > : \" / \\ | ? *";
+    public const string EXPORT_FAILED = "The settings couldn't be exported. The disk may be full.";
+    public const string EXPORT_DONE = "Exported as \"{0}\".";
+    public const string IMPORT_DAMAGED = "That file is damaged. Nothing was changed.";
+    public const string IMPORT_NO_BACKUP = "The settings the account has now couldn't be saved first, so nothing was changed. The disk may be full.";
+    public const string IMPORT_FAILED = "Some of the settings couldn't be imported. To go back, import the newest export that starts with \"Before importing\".";
 
     public const string BUTTON_UPDATE = "Update";
     public const string BUTTON_TRY_AGAIN = "Try Again";

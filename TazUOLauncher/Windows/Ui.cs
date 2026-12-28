@@ -108,7 +108,8 @@ internal abstract class DialogWindow : Window
     }
 
     /// <summary>Adds Cancel and the button that finishes the window, which Escape and Enter also press.</summary>
-    protected void AddButtons(string done, Action onDone)
+    /// <returns>The button that finishes the window.</returns>
+    protected Button AddButtons(string done, Action onDone)
     {
         Button cancel = Ui.Button("Cancel", Close);
         cancel.IsCancel = true;
@@ -116,11 +117,16 @@ internal abstract class DialogWindow : Window
         finish.IsDefault = true;
         Buttons.Children.Add(cancel);
         Buttons.Children.Add(finish);
+        return finish;
     }
 
-    protected void ShowError(string? text)
+    protected void ShowError(string? text) => ShowMessage(text, Ui.Error);
+
+    /// <summary>Shows a line above the buttons, in place of any that's there.</summary>
+    protected void ShowMessage(string? text, IBrush color)
     {
         error.Text = text;
+        error.Foreground = color;
         error.IsVisible = !string.IsNullOrEmpty(text);
     }
 
