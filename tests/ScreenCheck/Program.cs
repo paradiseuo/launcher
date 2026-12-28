@@ -167,7 +167,7 @@ void TakePictures()
     {
         window.View.CanPlay = true;
         window.View.Notice = CONSTANTS.NOTICE_NO_SERVER;
-        window.View.NoticeButton = CONSTANTS.BUTTON_ADDRESS;
+        window.View.NoticeButton = CONSTANTS.BUTTON_TRY_AGAIN;
     }, 12);
 
     data.Add("WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW", "x");

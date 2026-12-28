@@ -8,7 +8,7 @@ namespace TazUOLauncher;
 /// <summary>Starts the client logged in to an account's details.</summary>
 internal static class ClientLauncher
 {
-    /// <summary>Starts the client. The player still presses the arrow on the login screen.</summary>
+    /// <summary>Starts the client, which logs in by itself unless the player has to type the password.</summary>
     /// <returns>What went wrong, or null when it started.</returns>
     public static string? Start(Account account)
     {
@@ -41,7 +41,10 @@ internal static class ClientLauncher
         Add("-username", account.Username);
 
         if (!account.AskForPassword && account.HasPassword)
+        {
             Add("-password_enc", account.EncryptedPassword);
+            Add("-skiploginscreen");
+        }
 
         Add("-ip", server.Host);
         Add("-port", server.Port.ToString());

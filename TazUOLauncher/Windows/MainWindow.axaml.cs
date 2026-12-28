@@ -33,6 +33,9 @@ public partial class MainWindow : Window
     private bool clientUpdateWaiting;
 
     private bool serverIsDown;
+
+    /// <summary>The player pressed Try Again, and the server hasn't answered yet.</summary>
+    private bool retryingServer;
     private string? startProblem;
     private bool checksInProgress;
     private string? launcherZip;
@@ -67,6 +70,7 @@ public partial class MainWindow : Window
             await RunChecksAsync();
         });
         Every(TimeSpan.FromMinutes(1), MinuteCheckAsync);
+        Every(TimeSpan.FromSeconds(10), () => serverIsDown ? CheckServerAsync() : Task.CompletedTask);
     }
 
     internal MainWindowViewModel View => view;
@@ -141,6 +145,16 @@ public partial class MainWindow : Window
             return;
 
         serverIsDown = !await server.AnswersAsync();
+        RefreshNotice();
+    }
+
+    /// <summary>Checks the server for Try Again, long enough for the player to see that something happened.</summary>
+    private async Task RetryServerAsync()
+    {
+        retryingServer = true;
+        RefreshNotice();
+        await Task.WhenAll(CheckServerAsync(), Task.Delay(TimeSpan.FromSeconds(1)));
+        retryingServer = false;
         RefreshNotice();
     }
 
@@ -280,14 +294,11 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Asks GitHub for the full release data only when the published version file shows a newer client, and otherwise
-    /// installs an update that was held back while a client ran. Also notices when UO's folder or the server is gone.
+    /// installs an update that was held back while a client ran. Also notices when UO's folder is gone.
     /// </summary>
     private async Task MinuteCheckAsync()
     {
         RefreshScreen();
-
-        if (serverIsDown)
-            await CheckServerAsync();
 
         if (checksInProgress || view.IsDownloading || launcherUpdate != LauncherUpdateState.None)
             return;
@@ -504,8 +515,11 @@ public partial class MainWindow : Window
                 : (CONSTANTS.NOTICE_CLIENT_UPDATE, CONSTANTS.BUTTON_UPDATE, () => _ = InstallClientAsync());
         }
 
+        if (retryingServer)
+            return (CONSTANTS.NOTICE_CHECKING_SERVER, null, null);
+
         return serverIsDown
-            ? (CONSTANTS.NOTICE_NO_SERVER, CONSTANTS.BUTTON_ADDRESS, () => _ = OpenOptionsAsync())
+            ? (CONSTANTS.NOTICE_NO_SERVER, CONSTANTS.BUTTON_TRY_AGAIN, () => _ = RetryServerAsync())
             : (null, null, null);
     }
 
