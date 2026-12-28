@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
@@ -17,6 +18,7 @@ CheckAddresses();
 CheckOldProfiles();
 CheckUltimaFolders();
 CheckAccounts();
+CheckExports();
 CheckShortcut();
 CheckHalfPublishedRelease();
 
@@ -114,6 +116,90 @@ static void CheckAccounts()
     Require(!File.Exists(Path.Combine(second.FolderPath, "last_character.json")) && !Directory.Exists(Path.Combine(second.FolderPath, "Ysolde")), "characters aren't copied");
 }
 
+static void CheckExports()
+{
+    LauncherData data = LauncherData.Current;
+    Account from = data.Find("merrick")!;
+    Account to = data.Find("rosalind")!;
+
+    foreach (string bad in new[] { "Account 2", "account", "3", "#3", "a/b", "../up", "ends.", ".hidden", "CON", "what?" })
+        Require(SettingsExport.FindProblem(bad) != null, $"an export can't be named {bad}");
+
+    foreach (string good in new[] { "Ysolde main setup", "Merrick's 2nd try", "Account 2 archer", "v1.2" })
+        Require(SettingsExport.FindProblem(good) == null, $"an export can be named {good}");
+
+    Put(from, "options.json", "new options");
+    Put(from, "client.json", "{\"username\":\"merrick\",\"password\":\"1-AB\",\"ip\":\"10.0.0.5\",\"ultimaonlinedirectory\":\"/uo\",\"fps\":90}");
+    Put(from, "Ysolde/character.json", "her windows");
+    Put(from, "Merrick/character.json", "his windows");
+    Put(to, "options.json", "old options");
+    Put(to, "macros.xml", "own macros");
+    Put(to, "client.json", "{\"ip\":\"10.0.0.6\",\"fps\":60}");
+    Put(to, "ysolde/character.json", "older windows");
+
+    Require(SettingsExport.Save(from, "Ysolde main setup"), "settings are exported");
+    string file = Path.Combine(SettingsExport.FolderPath, "Ysolde main setup.zip");
+    string inside;
+
+    using (ZipArchive zip = ZipFile.OpenRead(file))
+    {
+        Require(zip.Entries.All(entry => !entry.Name.Contains("last_character")), "the last character played isn't exported");
+        inside = string.Concat(zip.Entries.Select(entry =>
+        {
+            using var reader = new StreamReader(entry.Open());
+            return reader.ReadToEnd();
+        }));
+    }
+
+    Require(!inside.Contains("merrick") && !inside.Contains("1-AB") && !inside.Contains("10.0.0.5") && !inside.Contains("/uo"),
+        "no login, address, or path is exported");
+
+    File.WriteAllText(Path.Combine(SettingsExport.FolderPath, "holiday photos.zip"), "not a zip");
+    SettingsExport export = SettingsExport.FindAll(out List<string> unreadable).Single();
+    Require(unreadable.SequenceEqual(["holiday photos.zip"]), "a file that isn't an export is noticed");
+    Require(export.Name == "Ysolde main setup" && export.Characters.SequenceEqual(["Merrick", "Ysolde"]), "an export says what's in it");
+    Require(export.FindCharactersElsewhere(to).SequenceEqual(["Merrick"]), "another account's character is noticed");
+
+    Require(export.ImportInto(to) == null, "settings are imported");
+    Require(Get(to, "options.json") == "new options" && Get(to, "macros.xml") == "own macros", "the export's settings are used");
+    Require(Get(to, "ysolde/character.json") == "her windows", "a character's settings go to the same name");
+    Require(!Directory.Exists(Path.Combine(to.FolderPath, "Merrick")), "another account's character is left out");
+    JsonNode client = JsonNode.Parse(Get(to, "client.json"))!;
+    Require(client["fps"]!.GetValue<int>() == 90 && client["ip"]!.GetValue<string>() == "10.0.0.6", "what belongs to this computer stays");
+
+    SettingsExport backup = SettingsExport.FindAll(out _).Single(found => found.Name == "Before importing Ysolde main setup");
+    Require(backup.ImportInto(to) == null && Get(to, "options.json") == "old options", "an import can be undone");
+    Require(SettingsExport.Exists("Before importing Ysolde main setup 2"), "a backup never replaces another");
+
+    // A path that leads out of the account's folder, as only a tampered file would have.
+    using (ZipArchive zip = ZipFile.Open(file, ZipArchiveMode.Update))
+    foreach (string bad in new[] { "Account/../../escaped.json", "Characters/../escaped.json", "Account/..\\escaped.json" })
+    {
+        using var writer = new StreamWriter(zip.CreateEntry(bad).Open());
+        writer.Write("escaped");
+    }
+
+    Require(SettingsExport.FindAll(out _).Single(found => found.Name == "Ysolde main setup").ImportInto(to) == null, "the rest still imports");
+    Require(Directory.GetFiles(PathHelper.DataPath, "*escaped*", SearchOption.AllDirectories).Length == 0, "nothing is written outside the folder");
+
+    // Damaged after it was listed: the start of the first settings file is overwritten.
+    export = SettingsExport.FindAll(out _).Single(found => found.Name == "Ysolde main setup");
+    byte[] bytes = File.ReadAllBytes(file);
+    File.WriteAllBytes(file, bytes[..(bytes.Length / 2)]);
+    Put(to, "options.json", "still here");
+    Require(export.ImportInto(to) != null && Get(to, "options.json") == "still here", "a damaged export changes nothing");
+    File.WriteAllBytes(file, bytes);
+
+    void Put(Account account, string name, string text)
+    {
+        string path = Path.Combine(account.FolderPath, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
+    string Get(Account account, string name) => File.ReadAllText(Path.Combine(account.FolderPath, name));
+}
+
 static void CheckUltimaFolders()
 {
     string folder = Path.Combine(PathHelper.DataPath, "Games", "UltimaOnline");
@@ -186,6 +272,13 @@ void TakePictures()
     Save("8-account-options", new AccountOptionsWindow(data.Find("merrick")!), null, 0);
     Save("9-options", new LauncherOptionsWindow(), null, 0);
     Save("10-copy-settings", new CopySettingsWindow(data.Find("merrick")!), null, 0);
+    Save("11-export", new ExportSettingsWindow(data.Find("merrick")!), window => window.Try("Ysolde main setup"), 0);
+    Save("12-export-bad-name", new ExportSettingsWindow(data.Find("WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW")!), window => window.Try("Account 2"), 0);
+
+    SettingsExport.Save(data.Find("merrick")!, new string('W', SettingsExport.MAX_NAME_LENGTH));
+    Save("13-import", new ImportSettingsWindow(data.Find("rosalind")!), window => window.Choose(0), 0);
+    Directory.Delete(SettingsExport.FolderPath, true);
+    Save("14-import-none", new ImportSettingsWindow(data.Find("merrick")!), null, 0);
 }
 
 // Shows a window, lets it settle, changes it, and saves what it looks like.
